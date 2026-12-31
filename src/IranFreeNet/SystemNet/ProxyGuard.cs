@@ -7,7 +7,7 @@ using Microsoft.Win32;
 
 namespace IranFreeNet.SystemNet;
 
-public sealed class ProxyBackup
+public sealed class ProxyBackupState
 {
     public int ProxyEnable { get; set; }
     public string? ProxyServer { get; set; }
@@ -17,232 +17,148 @@ public sealed class ProxyBackup
 
 public static class ProxyGuard
 {
-    private const string InternetSettingsKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
-    private const int InternetOptionSettingsChanged = 39;
-    private const int InternetOptionRefresh = 37;
+    private const string KeyPath = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+    private static Process? _watchdog;
 
-    private static readonly string[] KnownCoreProcessNames =
-    {
-        "xray",
-        "usque",
-        "sing-box",
-        "tor",
-        "psiphon-tunnel-core"
-    };
+    private static string BackupDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IranFreeNet");
+    private static string BackupFilePath => Path.Combine(BackupDirectory, "proxy_backup.json");
 
     [DllImport("wininet.dll", SetLastError = true)]
-    private static extern bool InternetSetOption(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);
+    private static extern bool InternetSetOption(IntPtr hInternet, int option, IntPtr buffer, int length);
 
-    private static string BackupFilePath
+    public static bool RecoverIfNeeded() => File.Exists(BackupFilePath) && Restore();
+
+    public static void BackupAndEnable(string proxyAddress)
     {
-        get
-        {
-            var dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "IranFreeNet");
-            Directory.CreateDirectory(dir);
-            return Path.Combine(dir, "proxy_backup.json");
-        }
-    }
-
-    public static bool HasPendingBackup() => File.Exists(BackupFilePath);
-
-    public static bool RecoverOnStartup()
-    {
-        if (!HasPendingBackup())
-        {
-            return false;
-        }
-
-        RestoreSystemProxyIfBackedUp();
-        return true;
-    }
-
-    public static void EnableSystemProxy(int httpPort)
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(InternetSettingsKeyPath, writable: true)
-            ?? throw new InvalidOperationException("Cannot open Windows Internet Settings registry key.");
+        Directory.CreateDirectory(BackupDirectory);
+        using var key = Registry.CurrentUser.OpenSubKey(KeyPath, writable: true)
+            ?? throw new InvalidOperationException("Cannot open Internet Settings.");
 
         if (!File.Exists(BackupFilePath))
         {
-            var backup = new ProxyBackup
+            var backup = new ProxyBackupState
             {
-                ProxyEnable = Convert.ToInt32(key.GetValue("ProxyEnable", 0)),
+                ProxyEnable = key.GetValue("ProxyEnable") is int v ? v : 0,
                 ProxyServer = key.GetValue("ProxyServer") as string,
                 ProxyOverride = key.GetValue("ProxyOverride") as string,
                 AutoConfigURL = key.GetValue("AutoConfigURL") as string
             };
-
-            var json = JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(BackupFilePath, json);
+            File.WriteAllText(BackupFilePath, JsonSerializer.Serialize(backup));
         }
 
         key.SetValue("ProxyEnable", 1, RegistryValueKind.DWord);
-        key.SetValue("ProxyServer", $"127.0.0.1:{httpPort}", RegistryValueKind.String);
-        key.SetValue(
-            "ProxyOverride",
-            "localhost;127.*;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.*;172.22.*;172.23.*;172.24.*;172.25.*;172.26.*;172.27.*;172.28.*;172.29.*;172.30.*;172.31.*;192.168.*;<local>",
-            RegistryValueKind.String);
-
-        if (key.GetValue("AutoConfigURL") != null)
-        {
-            key.DeleteValue("AutoConfigURL", throwOnMissingValue: false);
-        }
-
-        NotifySystemProxyChanged();
+        key.SetValue("ProxyServer", proxyAddress, RegistryValueKind.String);
+        key.SetValue("ProxyOverride", "<local>;localhost;127.*;10.*;172.16.*;192.168.*", RegistryValueKind.String);
+        key.DeleteValue("AutoConfigURL", throwOnMissingValue: false);
+        Notify();
     }
 
-    public static void RestoreSystemProxyIfBackedUp()
+    public static bool Restore()
     {
-        if (!File.Exists(BackupFilePath))
-        {
-            return;
-        }
+        StopWatchdog();
+        if (!File.Exists(BackupFilePath)) return false;
 
         try
         {
-            var json = File.ReadAllText(BackupFilePath);
-            var backup = JsonSerializer.Deserialize<ProxyBackup>(json) ?? new ProxyBackup();
+            using var key = Registry.CurrentUser.OpenSubKey(KeyPath, writable: true);
+            if (key is null) return false;
 
-            using var key = Registry.CurrentUser.OpenSubKey(InternetSettingsKeyPath, writable: true);
-            if (key != null)
-            {
-                key.SetValue("ProxyEnable", backup.ProxyEnable, RegistryValueKind.DWord);
-
-                if (backup.ProxyServer != null)
-                {
-                    key.SetValue("ProxyServer", backup.ProxyServer, RegistryValueKind.String);
-                }
-                else
-                {
-                    key.DeleteValue("ProxyServer", throwOnMissingValue: false);
-                }
-
-                if (backup.ProxyOverride != null)
-                {
-                    key.SetValue("ProxyOverride", backup.ProxyOverride, RegistryValueKind.String);
-                }
-                else
-                {
-                    key.DeleteValue("ProxyOverride", throwOnMissingValue: false);
-                }
-
-                if (backup.AutoConfigURL != null)
-                {
-                    key.SetValue("AutoConfigURL", backup.AutoConfigURL, RegistryValueKind.String);
-                }
-                else
-                {
-                    key.DeleteValue("AutoConfigURL", throwOnMissingValue: false);
-                }
-
-                NotifySystemProxyChanged();
-            }
-        }
-        catch
-        {
-            // Fall back to safely disabling proxy if backup was corrupted
-            ForceDisableProxy();
-        }
-        finally
-        {
+            ProxyBackupState backup;
             try
             {
-                if (File.Exists(BackupFilePath))
-                {
-                    File.Delete(BackupFilePath);
-                }
+                backup = JsonSerializer.Deserialize<ProxyBackupState>(File.ReadAllText(BackupFilePath))
+                         ?? new ProxyBackupState();
             }
-            catch
+            catch (JsonException)
             {
-                // Ignore deletion errors
+                backup = new ProxyBackupState();
             }
+
+            key.SetValue("ProxyEnable", backup.ProxyEnable, RegistryValueKind.DWord);
+            SetOrDelete(key, "ProxyServer", backup.ProxyServer);
+            SetOrDelete(key, "ProxyOverride", backup.ProxyOverride);
+            SetOrDelete(key, "AutoConfigURL", backup.AutoConfigURL);
+            Notify();
+            File.Delete(BackupFilePath);
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 
-    public static Process? StartWatchdog(int parentPid, int corePid)
+    public static void StartWatchdog(int mainPid, int? enginePid)
     {
-        var exePath = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
-        {
-            return null;
-        }
+        StopWatchdog();
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(exe)) return;
 
-        var psi = new ProcessStartInfo
+        _watchdog = Process.Start(new ProcessStartInfo
         {
-            FileName = exePath,
-            Arguments = $"--watchdog {parentPid} {corePid}",
+            FileName = exe,
+            Arguments = $"--watchdog {mainPid} {enginePid ?? 0}",
             UseShellExecute = false,
             CreateNoWindow = true
-        };
-
-        return Process.Start(psi);
+        });
     }
 
-    public static void RunWatchdog(int parentPid, int corePid)
+    public static void RunWatchdogMode(string[] args)
     {
+        if (args.Length < 2 || !int.TryParse(args[1], out var mainPid)) return;
+        var enginePid = args.Length >= 3 && int.TryParse(args[2], out var p) ? p : 0;
+
         try
         {
-            using var parent = Process.GetProcessById(parentPid);
-            parent.WaitForExit();
+            using var main = Process.GetProcessById(mainPid);
+            main.WaitForExit();
         }
         catch
         {
-            // Parent already exited
+            // Main process already exited
         }
 
-        if (HasPendingBackup())
-        {
-            RestoreSystemProxyIfBackedUp();
-        }
+        if (!File.Exists(BackupFilePath)) return;
 
-        if (corePid > 0)
-        {
-            TryKillKnownCore(corePid);
-        }
-    }
-
-    private static void TryKillKnownCore(int corePid)
-    {
         try
         {
-            using var coreProc = Process.GetProcessById(corePid);
-            var procName = coreProc.ProcessName.ToLowerInvariant();
-            foreach (var allowed in KnownCoreProcessNames)
-            {
-                if (procName == allowed)
-                {
-                    coreProc.Kill(entireProcessTree: true);
-                    break;
-                }
-            }
+            using var engine = Process.GetProcessById(enginePid);
+            if (engine.ProcessName.Equals("xray", StringComparison.OrdinalIgnoreCase))
+                engine.Kill(entireProcessTree: true);
         }
         catch
         {
-            // Process already exited or inaccessible
+            // Engine already exited
         }
+
+        Restore();
     }
 
-    private static void ForceDisableProxy()
+    private static void StopWatchdog()
     {
+        if (_watchdog is null) return;
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(InternetSettingsKeyPath, writable: true);
-            if (key != null)
-            {
-                key.SetValue("ProxyEnable", 0, RegistryValueKind.DWord);
-                NotifySystemProxyChanged();
-            }
+            if (!_watchdog.HasExited) _watchdog.Kill();
         }
         catch
         {
-            // Ignore
+            // Already exited
         }
+        _watchdog.Dispose();
+        _watchdog = null;
     }
 
-    private static void NotifySystemProxyChanged()
+    private static void SetOrDelete(RegistryKey key, string name, string? value)
     {
-        InternetSetOption(IntPtr.Zero, InternetOptionSettingsChanged, IntPtr.Zero, 0);
-        InternetSetOption(IntPtr.Zero, InternetOptionRefresh, IntPtr.Zero, 0);
+        if (value is null) key.DeleteValue(name, throwOnMissingValue: false);
+        else key.SetValue(name, value, RegistryValueKind.String);
+    }
+
+    private static void Notify()
+    {
+        InternetSetOption(IntPtr.Zero, 39, IntPtr.Zero, 0);
+        InternetSetOption(IntPtr.Zero, 37, IntPtr.Zero, 0);
     }
 }
