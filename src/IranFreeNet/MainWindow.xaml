@@ -1,5 +1,7 @@
 <Window x:Class="IranFreeNet.MainWindow"
         Closing="Window_Closing"
+<Window x:Class="IranFreeNet.MainWindow"
+        Closing="Window_Closing"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource AppTitle}"
