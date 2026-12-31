@@ -11,194 +11,134 @@ namespace IranFreeNet;
 
 public partial class MainWindow : Window
 {
-    private enum UiConnectionState
-    {
-        Disconnected,
-        Connecting,
-        Connected
-    }
+    private enum State { Disconnected, Connecting, Connected }
 
-    private UiConnectionState _state = UiConnectionState.Disconnected;
-    private IVpnEngine? _activeEngine;
+    private State _state = State.Disconnected;
+    private IVpnEngine? _engine;
 
     public MainWindow()
     {
         InitializeComponent();
-        AppendLog(GetText("LogStartup"));
-
-        if (ProxyGuard.RecoverIfNeeded())
-        {
-            AppendLog(GetText("LogProxyRecovered"));
-        }
+        AppendLog(Text("LogStartup"));
+        if (ProxyGuard.RecoverIfNeeded()) AppendLog(Text("LogProxyRecovered"));
     }
 
-    private string GetText(string key)
-    {
-        return ((App)Application.Current).GetString(key);
-    }
+    private static string Text(string key) => ((App)Application.Current).GetString(key);
 
     private void AppendLog(string message)
     {
         if (!Dispatcher.CheckAccess())
         {
-            Dispatcher.Invoke(() => AppendLog(message));
+            Dispatcher.BeginInvoke(() => AppendLog(message));
             return;
         }
-
-        var timestamp = DateTime.Now.ToString("HH:mm:ss");
-        LogTextBox.AppendText($"[{timestamp}] {message}{Environment.NewLine}");
+        LogTextBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
         LogTextBox.ScrollToEnd();
     }
 
     private void LangToggleButton_Click(object sender, RoutedEventArgs e)
     {
         var app = (App)Application.Current;
-        var nextLang = app.CurrentLanguage == "fa" ? "en" : "fa";
-        app.SetLanguage(nextLang);
-        FlowDirection = nextLang == "fa" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        UpdateConnectionUi();
+        var next = app.CurrentLanguage == "fa" ? "en" : "fa";
+        app.SetLanguage(next);
+        FlowDirection = next == "fa" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
     }
 
     private async void ConnectButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_state == UiConnectionState.Connecting)
+        if (_state == State.Connected)
         {
-            return;
+            await CleanupAsync();
+            SetState(State.Disconnected);
+            AppendLog(Text("LogProxyRestored"));
         }
-
-        if (_state == UiConnectionState.Connected)
+        else if (_state == State.Disconnected)
         {
-            await DisconnectAsync();
-            return;
+            await ConnectAsync();
         }
-
-        await ConnectAsync();
     }
 
     private async Task ConnectAsync()
     {
-        var selectedMethod = (MethodComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "auto";
-        if (selectedMethod is "masque" or "psiphon")
+        var method = (MethodComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+        if (method is "masque" or "psiphon")
         {
-            AppendLog(GetText("LogMethodNotReady"));
+            AppendLog(Text("LogMethodNotReady"));
             return;
         }
 
-        _state = UiConnectionState.Connecting;
-        UpdateConnectionUi();
-
+        SetState(State.Connecting);
         try
         {
-            var engine = new XrayEngine();
-            engine.LogReceived += AppendLog;
-            _activeEngine = engine;
+            _engine = new XrayEngine();
+            _engine.LogReceived += AppendLog;
 
-            AppendLog(GetText("LogStartingXray"));
-            await engine.StartAsync();
+            AppendLog(Text("LogStartingXray"));
+            await _engine.StartAsync();
 
-            AppendLog(GetText("LogTesting"));
-            var testResult = await engine.TestConnectionAsync();
-            if (testResult.Success)
-            {
-                AppendLog($"{GetText("LogTestSuccess")} {testResult.Message}");
-            }
-            else
-            {
-                AppendLog($"{GetText("LogTestWarn")} ({testResult.Message})");
-            }
+            AppendLog(Text("LogTesting"));
+            var result = await _engine.TestConnectionAsync();
+            AppendLog($"{Text(result.Success ? "LogTestSuccess" : "LogTestWarn")} {result.Message}");
 
-            ProxyGuard.BackupAndEnable($"127.0.0.1:{engine.HttpProxyPort}");
-            ProxyGuard.StartWatchdog(Environment.ProcessId, engine.ProcessId);
+            ProxyGuard.BackupAndEnable($"127.0.0.1:{_engine.HttpProxyPort}");
+            ProxyGuard.StartWatchdog(Environment.ProcessId, _engine.ProcessId);
 
-            _state = UiConnectionState.Connected;
-            UpdateConnectionUi();
-
-            AppendLog(GetText("LogProxyEnabled"));
-            AppendLog(GetText("LogProxyLimitation"));
+            SetState(State.Connected);
+            AppendLog(Text("LogProxyEnabled"));
+            AppendLog(Text("LogProxyLimitation"));
         }
         catch (Exception ex)
         {
-            AppendLog($"{GetText("LogErrorPrefix")} {ex.Message}");
+            AppendLog($"{Text("LogErrorPrefix")} {ex.Message}");
             await CleanupAsync();
-            _state = UiConnectionState.Disconnected;
-            UpdateConnectionUi();
+            SetState(State.Disconnected);
         }
-    }
-
-    private async Task DisconnectAsync()
-    {
-        ConnectButton.IsEnabled = false;
-        await CleanupAsync();
-        _state = UiConnectionState.Disconnected;
-        UpdateConnectionUi();
-        AppendLog(GetText("LogProxyRestored"));
     }
 
     private async Task CleanupAsync()
     {
         ProxyGuard.Restore();
+        if (_engine is null) return;
 
-        if (_activeEngine is not null)
-        {
-            _activeEngine.LogReceived -= AppendLog;
-            await _activeEngine.StopAsync();
-            _activeEngine.Dispose();
-            _activeEngine = null;
-        }
+        _engine.LogReceived -= AppendLog;
+        await _engine.StopAsync();
+        _engine.Dispose();
+        _engine = null;
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
     {
         ProxyGuard.Restore();
-        if (_activeEngine is not null)
-        {
-            _activeEngine.LogReceived -= AppendLog;
-            _activeEngine.Dispose();
-            _activeEngine = null;
-        }
+        if (_engine is null) return;
+
+        _engine.LogReceived -= AppendLog;
+        _engine.Dispose();
+        _engine = null;
     }
 
-    private void UpdateConnectionUi()
+    private void SetState(State state)
     {
-        switch (_state)
+        _state = state;
+        var (status, button, dot, back) = state switch
         {
-            case UiConnectionState.Connected:
-                StatusText.SetResourceReference(TextBlock.TextProperty, "StatusConnected");
-                ConnectButton.SetResourceReference(ContentProperty, "BtnDisconnect");
-                StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#22C55E"));
-                ConnectButton.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#DC2626"));
-                ConnectButton.IsEnabled = true;
-                MethodComboBox.IsEnabled = false;
-                break;
+            State.Connected => ("StatusConnected", "BtnDisconnect", Brushes.LimeGreen, Brushes.Firebrick),
+            State.Connecting => ("StatusConnecting", "StatusConnecting", Brushes.Orange, Brushes.DarkOrange),
+            _ => ("StatusDisconnected", "BtnConnect", Brushes.Red, Brushes.RoyalBlue)
+        };
 
-            case UiConnectionState.Connecting:
-                StatusText.SetResourceReference(TextBlock.TextProperty, "StatusConnecting");
-                ConnectButton.SetResourceReference(ContentProperty, "StatusConnecting");
-                StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F59E0B"));
-                ConnectButton.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D97706"));
-                ConnectButton.IsEnabled = false;
-                MethodComboBox.IsEnabled = false;
-                break;
-
-            default:
-                StatusText.SetResourceReference(TextBlock.TextProperty, "StatusDisconnected");
-                ConnectButton.SetResourceReference(ContentProperty, "BtnConnect");
-                StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EF4444"));
-                ConnectButton.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2563EB"));
-                ConnectButton.IsEnabled = true;
-                MethodComboBox.IsEnabled = true;
-                break;
-        }
+        StatusText.SetResourceReference(TextBlock.TextProperty, status);
+        ConnectButton.SetResourceReference(ContentControl.ContentProperty, button);
+        StatusDot.Fill = dot;
+        ConnectButton.Background = back;
+        ConnectButton.IsEnabled = state != State.Connecting;
+        MethodComboBox.IsEnabled = state == State.Disconnected;
     }
 
     private void CopyLogButton_Click(object sender, RoutedEventArgs e)
     {
         Clipboard.SetText(LogTextBox.Text);
-        AppendLog(GetText("LogCopied"));
+        AppendLog(Text("LogCopied"));
     }
 
-    private void ClearLogButton_Click(object sender, RoutedEventArgs e)
-    {
-        LogTextBox.Clear();
-    }
+    private void ClearLogButton_Click(object sender, RoutedEventArgs e) => LogTextBox.Clear();
 }
