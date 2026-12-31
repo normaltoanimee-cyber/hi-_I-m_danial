@@ -65,6 +65,9 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item -Path "configs" -Destination "publish/win-x64/configs" -Recurse -Force
+          if (Test-Path "scripts/Reset-Proxy.bat") {
+            Copy-Item -Path "scripts/Reset-Proxy.bat" -Destination "publish/win-x64/Reset-Proxy.bat" -Force
+          }
           if (Test-Path "LICENSE") {
             Copy-Item -Path "LICENSE" -Destination "publish/win-x64/LICENSE" -Force
           }
