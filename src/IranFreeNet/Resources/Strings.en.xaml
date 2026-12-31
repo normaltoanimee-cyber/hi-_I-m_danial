@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="AppTitle">IranFreeNet</sys:String>
+    <sys:String x:Key="AppSubtitle">Open-source anti-censorship client</sys:String>
+    <sys:String x:Key="LangButton">فارسی</sys:String>
+    <sys:String x:Key="StatusDisconnected">Disconnected</sys:String>
+    <sys:String x:Key="StatusConnecting">Connecting...</sys:String>
+    <sys:String x:Key="StatusConnected">Connected</sys:String>
+    <sys:String x:Key="BtnConnect">Connect</sys:String>
+    <sys:String x:Key="BtnDisconnect">Disconnect</sys:String>
+    <sys:String x:Key="LabelMethod">Connection Method:</sys:String>
+    <sys:String x:Key="MethodAuto">Auto (Pick Best Method)</sys:String>
+    <sys:String x:Key="MethodXray">Xray-core (Serverless / Fragment)</sys:String>
+    <sys:String x:Key="MethodMasque">WARP / MASQUE</sys:String>
+    <sys:String x:Key="MethodPsiphon">Psiphon (Requires Official Config)</sys:String>
+    <sys:String x:Key="LabelMode">Routing Mode:</sys:String>
+    <sys:String x:Key="ModeProxy">System Proxy</sys:String>
+    <sys:String x:Key="ModeTun">TUN (System-Wide - Phase 4)</sys:String>
+    <sys:String x:Key="LabelLogs">Status Log:</sys:String>
+    <sys:String x:Key="BtnCopyLog">Copy Log</sys:String>
+    <sys:String x:Key="BtnClearLog">Clear</sys:String>
+    <sys:String x:Key="FooterInfo">v0.1.0 | GPL-3.0 License | Zero Telemetry</sys:String>
+    <sys:String x:Key="LogStartup">Application ready. This is Phase 1 (UI shell and automated build pipeline).</sys:String>
+    <sys:String x:Key="LogPhase1Notice">VPN engines and ProxyGuard will be wired in Phase 2.</sys:String>
+    <sys:String x:Key="LogCopied">Logs copied to clipboard.</sys:String>
+</ResourceDictionary>
