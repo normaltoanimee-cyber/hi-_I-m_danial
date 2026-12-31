@@ -1,11 +1,28 @@
 using System;
 using System.Windows;
+using IranFreeNet.SystemNet;
 
 namespace IranFreeNet;
 
 public partial class App : Application
 {
     public string CurrentLanguage { get; private set; } = "fa";
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        if (e.Args.Length >= 2 && string.Equals(e.Args[0], "--watchdog", StringComparison.OrdinalIgnoreCase))
+        {
+            ProxyGuard.RunWatchdogMode(e.Args);
+            Shutdown(0);
+            return;
+        }
+
+        base.OnStartup(e);
+
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+        mainWindow.Show();
+    }
 
     public void SetLanguage(string langCode)
     {
