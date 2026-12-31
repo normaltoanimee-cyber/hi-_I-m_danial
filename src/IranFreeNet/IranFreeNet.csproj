@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>IranFreeNet</AssemblyName>
+    <RootNamespace>IranFreeNet</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>IranFreeNet</Product>
+    <Description>Open-source anti-censorship client for Windows 11 (x64)</Description>
+  </PropertyGroup>
+
+</Project>
