@@ -1,98 +1,48 @@
 {
-  "log": {
-    "loglevel": "warning"
-  },
+  "log": { "loglevel": "warning" },
   "dns": {
-    "servers": [
-      "https://1.1.1.1/dns-query",
-      "https://8.8.8.8/dns-query"
-    ],
+    "servers": ["https+local://1.1.1.1/dns-query", "https+local://8.8.8.8/dns-query"],
     "queryStrategy": "UseIPv4"
   },
   "inbounds": [
     {
       "tag": "socks-in",
-      "port": 10808,
       "listen": "127.0.0.1",
+      "port": 10808,
       "protocol": "socks",
-      "settings": {
-        "auth": "noauth",
-        "udp": true
-      },
-      "sniffing": {
-        "enabled": true,
-        "destOverride": ["http", "tls"],
-        "routeOnly": false
-      }
+      "settings": { "auth": "noauth", "udp": true },
+      "sniffing": { "enabled": true, "destOverride": ["http", "tls", "quic"] }
     },
     {
       "tag": "http-in",
-      "port": 10809,
       "listen": "127.0.0.1",
+      "port": 10809,
       "protocol": "http",
-      "sniffing": {
-        "enabled": true,
-        "destOverride": ["http", "tls"],
-        "routeOnly": false
-      }
+      "sniffing": { "enabled": true, "destOverride": ["http", "tls"] }
     }
   ],
   "outbounds": [
     {
-      "tag": "fragment",
+      "tag": "fragment-out",
       "protocol": "freedom",
       "settings": {
         "domainStrategy": "UseIPv4",
-        "fragment": {
-          "packets": "tlshello",
-          "length": "10-20",
-          "interval": "10-20"
-        }
-      },
-      "streamSettings": {
-        "sockopt": {
-          "tcpNoDelay": true
-        }
+        "fragment": { "packets": "tlshello", "length": "10-20", "interval": "10-20" }
       }
     },
-    {
-      "tag": "direct",
-      "protocol": "freedom",
-      "settings": {
-        "domainStrategy": "UseIPv4"
-      }
-    },
-    {
-      "tag": "block",
-      "protocol": "blackhole"
-    }
+    { "tag": "direct", "protocol": "freedom" },
+    { "tag": "block", "protocol": "blackhole" }
   ],
   "routing": {
     "domainStrategy": "IPIfNonMatch",
     "rules": [
+      { "type": "field", "network": "udp", "port": "443", "outboundTag": "block" },
       {
         "type": "field",
-        "ip": [
-          "127.0.0.0/8",
-          "10.0.0.0/8",
-          "172.16.0.0/12",
-          "192.168.0.0/16",
-          "::1/128",
-          "fc00::/7"
-        ],
+        "ip": ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7", "::1/128"],
         "outboundTag": "direct"
       },
-      {
-        "type": "field",
-        "port": "443",
-        "network": "tcp",
-        "outboundTag": "fragment"
-      },
-      {
-        "type": "field",
-        "network": "tcp,udp",
-        "outboundTag": "direct"
-      }
+      { "type": "field", "network": "tcp,udp", "outboundTag": "fragment-out" }
     ]
   }
 }
