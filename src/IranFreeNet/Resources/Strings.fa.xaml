@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="AppTitle">IranFreeNet</sys:String>
+    <sys:String x:Key="AppSubtitle">کلاینت متن‌باز دسترسی به اینترنت آزاد</sys:String>
+    <sys:String x:Key="LangButton">English</sys:String>
+    <sys:String x:Key="StatusDisconnected">قطع شده</sys:String>
+    <sys:String x:Key="StatusConnecting">در حال اتصال...</sys:String>
+    <sys:String x:Key="StatusConnected">متصل</sys:String>
+    <sys:String x:Key="BtnConnect">اتصال</sys:String>
+    <sys:String x:Key="BtnDisconnect">قطع اتصال</sys:String>
+    <sys:String x:Key="LabelMethod">روش اتصال:</sys:String>
+    <sys:String x:Key="MethodAuto">خودکار (انتخاب بهترین روش)</sys:String>
+    <sys:String x:Key="MethodXray">Xray-core (Serverless / Fragment)</sys:String>
+    <sys:String x:Key="MethodMasque">WARP / MASQUE</sys:String>
+    <sys:String x:Key="MethodPsiphon">Psiphon (نیازمند کانفیگ رسمی)</sys:String>
+    <sys:String x:Key="LabelMode">حالت مسیریابی:</sys:String>
+    <sys:String x:Key="ModeProxy">System Proxy (پروکسی سیستم)</sys:String>
+    <sys:String x:Key="ModeTun">TUN (کل سیستم - فاز ۴)</sys:String>
+    <sys:String x:Key="LabelLogs">گزارش وضعیت (لاگ):</sys:String>
+    <sys:String x:Key="BtnCopyLog">کپی لاگ</sys:String>
+    <sys:String x:Key="BtnClearLog">پاک کردن</sys:String>
+    <sys:String x:Key="FooterInfo">نسخه 0.1.0 | لایسنس GPL-3.0 | بدون تله‌متری</sys:String>
+    <sys:String x:Key="LogStartup">برنامه آماده است. این نسخه‌ی فاز ۱ (اسکلت رابط کاربری و بیلد خودکار) است.</sys:String>
+    <sys:String x:Key="LogPhase1Notice">هسته‌های اتصال و محافظ پروکسی در فاز ۲ فعال می‌شوند.</sys:String>
+    <sys:String x:Key="LogCopied">متن لاگ در کلیپ‌بورد کپی شد.</sys:String>
+</ResourceDictionary>
