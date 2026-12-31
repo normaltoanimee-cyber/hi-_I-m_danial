@@ -4,14 +4,10 @@
   "cores": [
     {
       "name": "xray",
-      "version": "REPLACE_WITH_XRAY_VERSION",
+      "version": "26.12.31",
       "fileName": "Xray-windows-64.zip",
-      "url": "https://github.com/XTLS/Xray-core/releases/download/REPLACE_WITH_XRAY_VERSION/Xray-windows-64.zip",
-      "sha256": "REPLACE_WITH_OFFICIAL_SHA256_FROM_DGST"
+      "url": "https://github.com/XTLS/Xray-core/releases/download/v26.12.31/Xray-windows-64.zip",
+      "sha256": "sha256:541f954e95784443e84a0fe5fd09d636d139e155273b095cd810adc008bcd4b3"
     }
   ]
-}{
-  "schemaVersion": 1,
-  "appVersion": "0.1.0",
-  "cores": []
 }
