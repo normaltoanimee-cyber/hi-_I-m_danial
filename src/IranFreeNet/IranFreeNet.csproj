@@ -6,10 +6,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyName>IranFreeNet</AssemblyName>
-    <RootNamespace>IranFreeNet</RootNamespace>
+    <AssemblyName>hi-_I-m_danial</AssemblyName>
+    <RootNamespace>hi-_I-m_danial</RootNamespace>
     <Version>0.1.0</Version>
-    <Product>IranFreeNet</Product>
+    <Product>hi-_I-m_danial</Product>
     <Description>Open-source anti-censorship client for Windows 11 (x64)</Description>
   </PropertyGroup>
 
