@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
-    <sys:String x:Key="AppTitle">IranFreeNet</sys:String>
+    <sys:String x:Key="AppTitle">hi-_I-m_danial</sys:String>
     <sys:String x:Key="AppSubtitle">Open-source anti-censorship client</sys:String>
     <sys:String x:Key="LangButton">فارسی</sys:String>
     <sys:String x:Key="StatusDisconnected">Disconnected</sys:String>
