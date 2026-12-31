@@ -1,27 +1,205 @@
-using System;
-using System.Windows;
+<Window x:Class="IranFreeNet.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource AppTitle}"
+        Height="640"
+        Width="520"
+        MinHeight="560"
+        MinWidth="460"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F172A"
+        Foreground="#F8FAFC"
+        FlowDirection="RightToLeft"
+        FontFamily="Segoe UI, Tahoma">
 
-namespace IranFreeNet;
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-public partial class App : Application
-{
-    public string CurrentLanguage { get; private set; } = "fa";
+        <!-- هدر و دکمه تغییر زبان -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
 
-    public void SetLanguage(string langCode)
-    {
-        var dictUri = langCode == "en"
-            ? new Uri("Resources/Strings.en.xaml", UriKind.Relative)
-            : new Uri("Resources/Strings.fa.xaml", UriKind.Relative);
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="{DynamicResource AppTitle}"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="#F8FAFC"/>
+                <TextBlock Text="{DynamicResource AppSubtitle}"
+                           FontSize="12"
+                           Foreground="#94A3B8"
+                           Margin="0,2,0,0"/>
+            </StackPanel>
 
-        var newDict = new ResourceDictionary { Source = dictUri };
+            <Button x:Name="LangToggleButton"
+                    Grid.Column="1"
+                    Content="{DynamicResource LangButton}"
+                    Click="LangToggleButton_Click"
+                    VerticalAlignment="Center"
+                    Padding="12,6"
+                    Background="#1E293B"
+                    Foreground="#E2E8F0"
+                    BorderBrush="#334155"
+                    BorderThickness="1"
+                    Cursor="Hand"/>
+        </Grid>
 
-        Resources.MergedDictionaries.Clear();
-        Resources.MergedDictionaries.Add(newDict);
-        CurrentLanguage = langCode;
-    }
+        <!-- کارت وضعیت و دکمه اتصال -->
+        <Border Grid.Row="1"
+                Background="#1E293B"
+                CornerRadius="12"
+                Padding="20"
+                Margin="0,0,0,16"
+                BorderBrush="#334155"
+                BorderThickness="1">
+            <StackPanel HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            Margin="0,0,0,14">
+                    <Ellipse x:Name="StatusDot"
+                             Width="12"
+                             Height="12"
+                             Fill="#EF4444"
+                             VerticalAlignment="Center"
+                             Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusText"
+                               Text="{DynamicResource StatusDisconnected}"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
 
-    public string GetString(string key)
-    {
-        return TryFindResource(key) as string ?? key;
-    }
-}
+                <Button x:Name="ConnectButton"
+                        Content="{DynamicResource BtnConnect}"
+                        Click="ConnectButton_Click"
+                        Width="190"
+                        Height="48"
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Background="#2563EB"
+                        Foreground="White"
+                        BorderThickness="0"
+                        Cursor="Hand"/>
+            </StackPanel>
+        </Border>
+
+        <!-- انتخاب روش و حالت -->
+        <Border Grid.Row="2"
+                Background="#1E293B"
+                CornerRadius="12"
+                Padding="16"
+                Margin="0,0,0,16"
+                BorderBrush="#334155"
+                BorderThickness="1">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0"
+                           Text="{DynamicResource LabelMethod}"
+                           Foreground="#CBD5E1"
+                           FontSize="13"
+                           Margin="0,0,0,6"/>
+                <ComboBox x:Name="MethodComboBox"
+                          Grid.Row="1"
+                          SelectedIndex="0"
+                          Height="34"
+                          Padding="8,5">
+                    <ComboBoxItem Content="{DynamicResource MethodAuto}" Tag="auto"/>
+                    <ComboBoxItem Content="{DynamicResource MethodXray}" Tag="xray"/>
+                    <ComboBoxItem Content="{DynamicResource MethodMasque}" Tag="masque"/>
+                    <ComboBoxItem Content="{DynamicResource MethodPsiphon}" Tag="psiphon"/>
+                </ComboBox>
+
+                <TextBlock Grid.Row="3"
+                           Text="{DynamicResource LabelMode}"
+                           Foreground="#CBD5E1"
+                           FontSize="13"
+                           Margin="0,0,0,6"/>
+                <ComboBox x:Name="ModeComboBox"
+                          Grid.Row="4"
+                          SelectedIndex="0"
+                          Height="34"
+                          Padding="8,5">
+                    <ComboBoxItem Content="{DynamicResource ModeProxy}" Tag="proxy"/>
+                    <ComboBoxItem Content="{DynamicResource ModeTun}" Tag="tun" IsEnabled="False"/>
+                </ComboBox>
+            </Grid>
+        </Border>
+
+        <!-- پنجره لاگ -->
+        <Grid Grid.Row="3" Margin="0,0,0,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="{DynamicResource LabelLogs}"
+                           Foreground="#CBD5E1"
+                           FontSize="13"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Content="{DynamicResource BtnCopyLog}"
+                        Click="CopyLogButton_Click"
+                        Padding="10,4"
+                        Margin="0,0,8,0"
+                        FontSize="12"
+                        Background="#1E293B"
+                        Foreground="#E2E8F0"
+                        BorderBrush="#334155"
+                        Cursor="Hand"/>
+                <Button Grid.Column="2"
+                        Content="{DynamicResource BtnClearLog}"
+                        Click="ClearLogButton_Click"
+                        Padding="10,4"
+                        FontSize="12"
+                        Background="#1E293B"
+                        Foreground="#E2E8F0"
+                        BorderBrush="#334155"
+                        Cursor="Hand"/>
+            </Grid>
+
+            <TextBox x:Name="LogTextBox"
+                     Grid.Row="1"
+                     IsReadOnly="True"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"
+                     Background="#020617"
+                     Foreground="#38BDF8"
+                     BorderBrush="#334155"
+                     BorderThickness="1"
+                     Padding="10"
+                     FontFamily="Consolas, Courier New"
+                     FontSize="12"
+                     FlowDirection="LeftToRight"/>
+        </Grid>
+
+        <!-- فوتر -->
+        <TextBlock Grid.Row="4"
+                   Text="{DynamicResource FooterInfo}"
+                   FontSize="11"
+                   Foreground="#64748B"
+                   HorizontalAlignment="Center"/>
+    </Grid>
+</Window>
