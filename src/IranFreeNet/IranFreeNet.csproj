@@ -6,10 +6,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyName>hi-_I-m_danial</AssemblyName>
-    <RootNamespace>hi-_I-m_danial</RootNamespace>
+    <AssemblyName>hi_Im_danial</AssemblyName>
+    <RootNamespace>hi_Im_danial</RootNamespace>
     <Version>0.2.0</Version>
-    <Product>hi-_I-m_danial</Product>
+    <Product>hi_Im_danial</Product>
     <Description>Open-source anti-censorship client for Windows 11 (x64)</Description>
   </PropertyGroup>
 
