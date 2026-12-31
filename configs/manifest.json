@@ -1,5 +1,17 @@
 {
   "schemaVersion": 1,
+  "appVersion": "0.2.0",
+  "cores": [
+    {
+      "name": "xray",
+      "version": "REPLACE_WITH_XRAY_VERSION",
+      "fileName": "Xray-windows-64.zip",
+      "url": "https://github.com/XTLS/Xray-core/releases/download/REPLACE_WITH_XRAY_VERSION/Xray-windows-64.zip",
+      "sha256": "REPLACE_WITH_OFFICIAL_SHA256_FROM_DGST"
+    }
+  ]
+}{
+  "schemaVersion": 1,
   "appVersion": "0.1.0",
   "cores": []
 }
