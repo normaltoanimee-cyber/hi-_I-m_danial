@@ -1,12 +1,16 @@
 {
   "log": { "loglevel": "warning" },
-  "dns": {
+   "dns": {
     "tag": "dns-query",
     "hosts": {
-      "cloudflare-dns.com": ["104.16.248.249", "104.16.249.249"],
-      "dns.google": ["8.8.8.8", "8.8.4.4"]
+      "dns.quad9.net": ["9.9.9.9", "149.112.112.112"],
+      "dns.adguard-dns.com": ["94.140.14.14", "94.140.15.15"]
     },
-    "servers": ["https://cloudflare-dns.com/dns-query", "https://dns.google/dns-query"],
+    "servers": [
+      "https://dns.quad9.net/dns-query",
+      "https://dns.adguard-dns.com/dns-query",
+      "localhost"
+    ],
     "queryStrategy": "UseIPv4"
   },
   "inbounds": [
