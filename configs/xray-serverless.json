@@ -1,7 +1,12 @@
 {
   "log": { "loglevel": "warning" },
   "dns": {
-    "servers": ["https+local://1.1.1.1/dns-query", "https+local://8.8.8.8/dns-query"],
+    "tag": "dns-query",
+    "hosts": {
+      "cloudflare-dns.com": ["104.16.248.249", "104.16.249.249"],
+      "dns.google": ["8.8.8.8", "8.8.4.4"]
+    },
+    "servers": ["https://cloudflare-dns.com/dns-query", "https://dns.google/dns-query"],
     "queryStrategy": "UseIPv4"
   },
   "inbounds": [
@@ -26,16 +31,17 @@
       "tag": "fragment-out",
       "protocol": "freedom",
       "settings": {
-        "domainStrategy": "UseIPv4",
         "fragment": { "packets": "tlshello", "length": "10-20", "interval": "10-20" }
-      }
+      },
+      "streamSettings": { "sockopt": { "domainStrategy": "UseIPv4" } }
     },
     { "tag": "direct", "protocol": "freedom" },
     { "tag": "block", "protocol": "blackhole" }
   ],
   "routing": {
-    "domainStrategy": "IPIfNonMatch",
+    "domainStrategy": "AsIs",
     "rules": [
+      { "type": "field", "inboundTag": ["dns-query"], "outboundTag": "fragment-out" },
       { "type": "field", "network": "udp", "port": "443", "outboundTag": "block" },
       {
         "type": "field",
